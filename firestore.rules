@@ -1,0 +1,83 @@
+rules_version = '2';
+
+// Data model
+//   households/{hid}                     { members: [uid], names: {uid: name}, createdAt }
+//   households/{hid}/lists/{listId}      { name, createdAt }
+//   households/{hid}/lists/{l}/items/{i} { name, category, addedBy, createdAt }
+//   households/{hid}/history/{key}       { name, category, count, lastUsed }
+//
+// The household id IS the join code. It is long and random, households cannot be
+// listed by outsiders, so knowing the code is what grants access.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+
+    function isMember(hid) {
+      return signedIn() &&
+        request.auth.uid in get(/databases/$(database)/documents/households/$(hid)).data.members;
+    }
+
+    function validName(n, max) { return n is string && n.size() > 0 && n.size() <= max; }
+
+    match /households/{hid} {
+      // Only members can read. Queries must be constrained to the caller's uid.
+      allow get, list: if signedIn() && request.auth.uid in resource.data.members;
+
+      allow create: if signedIn()
+        && hid.size() >= 10
+        && request.resource.data.keys().hasOnly(['members', 'names', 'createdAt'])
+        && request.resource.data.members == [request.auth.uid]
+        && request.resource.data.names.keys().hasOnly([request.auth.uid])
+        && validName(request.resource.data.names[request.auth.uid], 40);
+
+      allow update: if signedIn() && (
+        // A member renames themself (members untouched).
+        (request.auth.uid in resource.data.members
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['names'])
+          && request.resource.data.names.diff(resource.data.names).affectedKeys().hasOnly([request.auth.uid])
+          && validName(request.resource.data.names[request.auth.uid], 40))
+        ||
+        // Someone who knows the code joins: adds exactly themself.
+        (!(request.auth.uid in resource.data.members)
+          && resource.data.members.size() < 8
+          && request.resource.data.members.toSet() == resource.data.members.toSet().union([request.auth.uid].toSet())
+          && request.resource.data.members.size() == resource.data.members.size() + 1
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'names'])
+          && request.resource.data.names.diff(resource.data.names).affectedKeys().hasOnly([request.auth.uid])
+          && validName(request.resource.data.names[request.auth.uid], 40))
+        ||
+        // A member leaves: removes exactly themself.
+        (request.auth.uid in resource.data.members
+          && request.resource.data.members.toSet() == resource.data.members.toSet().difference([request.auth.uid].toSet())
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'names']))
+      );
+
+      allow delete: if false;
+
+      match /lists/{listId} {
+        allow read, delete: if isMember(hid);
+        allow create, update: if isMember(hid)
+          && request.resource.data.keys().hasOnly(['name', 'createdAt'])
+          && validName(request.resource.data.name, 60);
+
+        match /items/{itemId} {
+          allow read, delete: if isMember(hid);
+          allow create, update: if isMember(hid)
+            && request.resource.data.keys().hasOnly(['name', 'category', 'addedBy', 'createdAt'])
+            && validName(request.resource.data.name, 100)
+            && validName(request.resource.data.category, 30);
+        }
+      }
+
+      match /history/{key} {
+        allow read: if isMember(hid);
+        allow create, update: if isMember(hid)
+          && request.resource.data.keys().hasOnly(['name', 'category', 'count', 'lastUsed'])
+          && validName(request.resource.data.name, 100)
+          && validName(request.resource.data.category, 30);
+        allow delete: if isMember(hid);
+      }
+    }
+  }
+}
