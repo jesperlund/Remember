@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } 
 import { onAuthStateChanged, signInAnonymously, type User } from 'firebase/auth';
 import { auth, firebaseConfigured } from './firebase';
 import { CATEGORIES, guessCategory, normalize, type Category } from './categories';
+import { useInstall } from './install';
 import { I18nContext, STRINGS, initialLang, saveLang, useI18n, type Lang } from './i18n';
 import {
   addItem,
@@ -196,6 +197,7 @@ type Sheet =
   | { kind: 'newList' }
   | { kind: 'listSettings' }
   | { kind: 'settings' }
+  | { kind: 'install' }
   | null;
 
 function Home({ uid, household }: { uid: string; household: Household }) {
@@ -209,6 +211,7 @@ function Home({ uid, household }: { uid: string; household: Household }) {
   const [toast, setToast] = useState<{ text: string; undo?: () => void; id: number } | null>(null);
   const [flash, setFlash] = useState<string | null>(null);
   const online = useOnline();
+  const installer = useInstall();
 
   useEffect(() => watchLists(hid, setLists), [hid]);
   useEffect(() => watchHistory(hid, setHistory), [hid]);
@@ -262,7 +265,7 @@ function Home({ uid, household }: { uid: string; household: Household }) {
   if (!lists) return <main className="center muted">{t.loading}</main>;
 
   return (
-    <div className="app">
+    <div className={'app' + (installer.available ? ' has-installbar' : '')}>
       <header className="topbar">
         <nav className="tabs" aria-label="Lists">
           {lists.map((l) => (
@@ -312,8 +315,25 @@ function Home({ uid, household }: { uid: string; household: Household }) {
         )}
       </main>
 
+      {installer.available && (
+        <div className="installbar">
+          <button
+            className="btn primary install-btn"
+            onClick={async () => {
+              if ((await installer.install()) === 'manual') setSheet({ kind: 'install' });
+            }}
+          >
+            <span aria-hidden>⬇</span>{' '}
+            {installer.platform === 'ios' ? t.addToHome : t.installApp}
+          </button>
+          <button className="icon-btn" aria-label={t.notNow} onClick={installer.dismiss}>
+            ✕
+          </button>
+        </div>
+      )}
+
       {toast && (
-        <div className="toast" key={toast.id} role="status">
+        <div className={'toast' + (installer.available ? ' above' : '')} key={toast.id} role="status">
           <span>{toast.text}</span>
           {toast.undo && (
             <button
@@ -379,6 +399,9 @@ function Home({ uid, household }: { uid: string; household: Household }) {
             </button>
           }
         />
+      )}
+      {sheet?.kind === 'install' && (
+        <InstallSheet platform={installer.platform} onClose={() => setSheet(null)} />
       )}
       {sheet?.kind === 'settings' && <SettingsSheet uid={uid} household={household} onClose={() => setSheet(null)} />}
     </div>
@@ -652,6 +675,24 @@ function SettingsSheet({ uid, household, onClose }: { uid: string; household: Ho
         }}
       >
         {t.leave}
+      </button>
+    </SheetFrame>
+  );
+}
+
+function InstallSheet({ platform, onClose }: { platform: string; onClose: () => void }) {
+  const { t } = useI18n();
+  const ios = platform === 'ios';
+  return (
+    <SheetFrame title={ios ? t.iosTitle : t.androidTitle} onClose={onClose}>
+      <ol className="steps">
+        {(ios ? t.iosSteps : t.androidSteps).map((step) => (
+          <li key={step}>{step}</li>
+        ))}
+      </ol>
+      {ios && <p className="muted small">{t.iosNote}</p>}
+      <button className="btn primary block" onClick={onClose}>
+        {t.gotIt}
       </button>
     </SheetFrame>
   );

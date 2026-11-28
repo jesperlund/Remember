@@ -107,8 +107,12 @@ When it finishes it prints a **Hosting URL**, something like `https://remember-h
 
 ## Installing on the phones
 
-- **iPhone (Safari):** Share → *Add to Home Screen*.
-- **Android (Chrome):** ⋮ → *Install app*.
+Open the web address on each phone. A green button appears at the bottom of the app:
+
+- **Android (Chrome):** the button says **Install app**. One tap opens the system's install dialog. Confirm, and the app is on your home screen. If Chrome doesn't offer the dialog, the button shows the manual steps (⋮ → *Install app*).
+- **iPhone (Safari):** the button says **Add to Home Screen**. Apple doesn't let websites trigger the install themselves, so the button opens a short guide: Share button → *Add to Home Screen* → *Add*.
+
+The button disappears once the app is installed, and the ✕ hides it if you don't want it. It's also hidden on desktop browsers unless they offer an install prompt. The code is in `src/install.ts`.
 
 Open the app, enter your name and tap *Start a new household*. Then go to **Settings → Share invite** and send the link to your partner. When they open it, they only need to type their name.
 

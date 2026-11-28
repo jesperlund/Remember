@@ -206,3 +206,18 @@ code { font-size: 0.9em; }
 @keyframes fade { from { opacity: 0; } }
 @keyframes slide { from { transform: translateY(40px); } }
 @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
+
+/* Install bar */
+.installbar {
+  position: fixed; left: 50%; transform: translateX(-50%); z-index: 15;
+  bottom: calc(env(safe-area-inset-bottom) + 12px);
+  width: min(560px, calc(100% - 32px));
+  display: flex; align-items: center; gap: 4px;
+  background: var(--bg); border: 1px solid var(--line); border-radius: 16px;
+  padding: 8px 8px 8px 8px; box-shadow: 0 6px 24px #0002;
+}
+.install-btn { flex: 1; }
+.toast.above { bottom: calc(env(safe-area-inset-bottom) + 84px); }
+.steps { padding-left: 22px; margin: 8px 0 12px; }
+.steps li { margin: 10px 0; }
+.has-installbar .list { padding-bottom: calc(env(safe-area-inset-bottom) + 170px); }
