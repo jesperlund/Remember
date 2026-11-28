@@ -11,21 +11,99 @@ A small web app (PWA) for two people to share grocery lists in real time, on iPh
 - **Danish or English:** follows the phone's language, with a manual switch in Settings.
 - **Light and dark mode:** follows the phone's setting.
 
-## One-time setup (≈10 minutes)
+## One-time setup (≈20 minutes)
 
-1. **Create a Firebase project** at <https://console.firebase.google.com> (the free Spark plan is enough).
-2. **Turn on anonymous sign-in:** *Build → Authentication → Get started → Sign-in method → Anonymous → Enable*.
-3. **Create a database:** *Build → Firestore Database → Create database*. Choose a location near you (e.g. `eur3`) and start in **production mode**. The rules in this repo are deployed below.
-4. **Register a web app:** *Project settings (⚙) → Your apps → `</>` Web*. Copy the config values.
-5. In this folder:
+You do this once, on a **computer** (Mac, Windows or Linux), not on a phone. Afterwards the phones just open a web address.
+
+### Part A: Get the code onto your computer
+
+1. **Install Node.js** (the "LTS" version) from <https://nodejs.org> if you don't have it. To check, open a terminal and run `node -v`. It should print a number like `v22.x`.
+   - *Terminal* means Terminal on Mac, or PowerShell on Windows.
+2. **Download this project.** Pick one:
+   - **With git:** in the terminal run
+     ```bash
+     git clone -b claude/collaborative-groceries-app-5dcakf https://github.com/jesperlund/Remember.git
+     ```
+     This creates a folder called **`Remember`** inside whatever folder your terminal was in (for example your home folder).
+   - **Without git:** open <https://github.com/jesperlund/Remember>, switch the branch dropdown to `claude/collaborative-groceries-app-5dcakf`, click **Code → Download ZIP**, and unzip it. The unzipped folder is the project folder.
+3. **Open a terminal inside that folder.** This is "the folder" every command below refers to. It's the one that contains `package.json` and `README.md`.
    ```bash
-   cp .env.example .env.local     # paste apiKey, authDomain, projectId, appId
-   npm install
-   npx firebase login
-   npx firebase use --add         # pick your project
-   npm run deploy                 # builds, deploys the app + security rules
+   cd Remember
+   ls          # Mac/Linux. On Windows use: dir
    ```
-6. Open `https://<your-project>.web.app` on your phone.
+   You should see `package.json`, `src`, `firestore.rules` and so on. If you don't, you're in the wrong folder.
+4. Install the project's dependencies (run this in the project folder):
+   ```bash
+   npm install
+   ```
+
+### Part B: Create your Firebase project (in the browser)
+
+Firebase is Google's free service that stores your lists and syncs them between phones.
+
+1. Go to <https://console.firebase.google.com> and sign in with a Google account.
+2. Click **Create a project**. Name it, for example, `remember-home`. You can switch Google Analytics **off**. Click **Create project**.
+3. **Turn on sign-in.** In the left menu choose **Build → Authentication**, click **Get started**, open the **Sign-in method** tab, click **Anonymous**, switch **Enable** on, and click **Save**.
+   (The app signs each phone in invisibly, so there are no accounts or passwords.)
+4. **Create the database.** In the left menu choose **Build → Firestore Database** and click **Create database**.
+   - Database ID: leave it as `(default)`.
+   - Location: pick one near you, for example `eur3 (europe-west)`. You can't change it later.
+   - Security rules: choose **Start in production mode**. The real rules are deployed in Part D.
+   - Click **Create**.
+5. **Register the web app.** Click the gear icon (⚙) next to *Project Overview* → **Project settings**. On the **General** tab scroll down to **Your apps** and click the **`</>`** (Web) icon.
+   - App nickname: `Remember`.
+   - Leave *Firebase Hosting* unticked. Click **Register app**.
+   - You'll see a code block like this. Keep the page open, or copy it:
+     ```js
+     const firebaseConfig = {
+       apiKey: "AIza...",
+       authDomain: "remember-home.firebaseapp.com",
+       projectId: "remember-home",
+       storageBucket: "...",
+       messagingSenderId: "...",
+       appId: "1:123456:web:abcdef"
+     };
+     ```
+
+### Part C: Give the app your Firebase settings
+
+In the project folder, make a copy of `.env.example` named `.env.local`:
+
+```bash
+cp .env.example .env.local        # Mac/Linux
+copy .env.example .env.local      # Windows PowerShell
+```
+
+Open `.env.local` in any text editor and fill in the four values from the code block above. No quotes:
+
+```
+VITE_FIREBASE_API_KEY=AIza...
+VITE_FIREBASE_AUTH_DOMAIN=remember-home.firebaseapp.com
+VITE_FIREBASE_PROJECT_ID=remember-home
+VITE_FIREBASE_APP_ID=1:123456:web:abcdef
+VITE_USE_EMULATORS=
+```
+
+Leave `VITE_USE_EMULATORS=` empty. (Files starting with a dot may be hidden in Finder or Explorer. Use the terminal, or your editor's *Open Folder*, to see them.)
+
+### Part D: Publish it
+
+In the project folder:
+
+```bash
+npx firebase login          # opens your browser; sign in with the same Google account
+npx firebase use --add      # choose your project from the list, give it the alias "default"
+npm run deploy              # builds the app and uploads it plus the security rules
+```
+
+When it finishes it prints a **Hosting URL**, something like `https://remember-home.web.app`. That's your app. Open it on both phones.
+
+**If something goes wrong**
+
+- `npm: command not found`: Node.js isn't installed (Part A, step 1). Reopen the terminal after installing.
+- *Firebase is not configured yet* shown in the app: `.env.local` is missing or has empty values. Fix it, then run `npm run deploy` again.
+- Deploy says Firestore or Hosting isn't set up: finish Part B, step 4 first.
+- The app loads but never gets past *Loading…*: Anonymous sign-in isn't enabled (Part B, step 3).
 
 ## Installing on the phones
 
