@@ -11,7 +11,7 @@ A small web app (PWA) for two people to share grocery lists in real time, on iPh
 - **Danish or English:** follows the phone's language, with a manual switch in Settings.
 - **Light and dark mode:** follows the phone's setting.
 
-## One-time setup (≈20 minutes)
+## One-time setup (≈10 minutes)
 
 You do this once, on a **computer** (Mac, Windows or Linux), not on a phone. Afterwards the phones just open a web address.
 
@@ -37,7 +37,30 @@ You do this once, on a **computer** (Mac, Windows or Linux), not on a phone. Aft
    npm install
    ```
 
-### Part B: Create your Firebase project (in the browser)
+### Part B (recommended): let the setup script do the rest
+
+In the project folder run:
+
+```bash
+npm run setup
+```
+
+The script will:
+
+1. open your browser so you can sign in to Google (once);
+2. create the Firebase project, the database and the web app;
+3. write your `.env.local` and link the folder to the project;
+4. build the app and publish it, then print the address to open on your phones.
+
+It asks two questions (a project id and a database location) and offers a sensible default for both. Press Enter to accept them.
+
+There is **one thing it can't do for you**: Firebase has no command for switching on *Anonymous sign-in*. The script checks whether it is on, and if not it opens the right page and tells you the 4 clicks (*Anonymous → Enable → Save*), then continues when you press Enter.
+
+It's safe to run again. It reuses whatever already exists, so if it stops halfway (for example because Google is still preparing the new project), fix what it says and run `npm run setup` again. Options: `npm run setup -- --help`.
+
+When it says **Done**, skip to *Installing on the phones* below. Parts C and D (and the rest of Part B) are the same steps done by hand, in case you'd rather click through them yourself or the script fails.
+
+### Part B (manual alternative): create your Firebase project in the browser
 
 Firebase is Google's free service that stores your lists and syncs them between phones.
 
@@ -65,7 +88,7 @@ Firebase is Google's free service that stores your lists and syncs them between 
      };
      ```
 
-### Part C: Give the app your Firebase settings
+### Part C (manual): Give the app your Firebase settings
 
 In the project folder, make a copy of `.env.example` named `.env.local`:
 
@@ -86,7 +109,7 @@ VITE_USE_EMULATORS=
 
 Leave `VITE_USE_EMULATORS=` empty. (Files starting with a dot may be hidden in Finder or Explorer. Use the terminal, or your editor's *Open Folder*, to see them.)
 
-### Part D: Publish it
+### Part D (manual): Publish it
 
 In the project folder:
 

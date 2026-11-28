@@ -9,6 +9,8 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "skipLibCheck": true,
+    "allowJs": true,
+    "checkJs": false,
     "noEmit": true,
     "types": ["vite/client", "vite-plugin-pwa/client", "node"]
   },

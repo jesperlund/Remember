@@ -5,3 +5,5 @@ dist
 *-debug.log
 firebase-export-*
 *.tsbuildinfo
+.firebaserc
+.env.local.bak
